@@ -19,7 +19,7 @@ public static class MappingHelper
         CategoryName   = p.Category?.Name ?? "",
         SubCategory    = p.SubCategory,
         Sku            = p.Sku,
-        Images         = Split(p.Images),
+        Images         = Split(p.Images).Where(img => !img.StartsWith("data:")).ToList(),
         Colors         = Split(p.Colors),
         Sizes          = Split(p.Sizes),
         Tags           = Split(p.Tags),
