@@ -813,6 +813,7 @@ export class DashboardComponent implements OnInit {
 
   today = new Date().toLocaleDateString('en-PK', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
   period = '1M';
+  loading = true;
 
   kpis: any[] = [];
   chartData: any[] = [];
@@ -826,54 +827,49 @@ export class DashboardComponent implements OnInit {
   totalProducts = 0;
 
   ngOnInit() {
+    this.loading = true;
     this.adminApi.getDashboard().subscribe({
       next: data => {
-        this.totalRevenue   = data.totalRevenue;
-        this.totalOrders    = data.totalOrders;
-        this.totalCustomers = data.totalCustomers;
-        this.totalProducts  = data.totalProducts;
-        this.recentOrders   = data.recentOrders || [];
-        this.topProducts    = data.topProducts  || [];
-        this.chartData      = (data.revenueChart || []).map((c: any) => ({
-          label: c.label,
-          val:   Math.round(c.value / 1000),
-          pct:   data.revenueChart.length
-                   ? Math.round((c.value / Math.max(...data.revenueChart.map((x: any) => x.value), 1)) * 100)
-                   : 0
-        }));
-
-        this.kpis = [
-          { label:'Total Revenue',  value:`PKR ${(this.totalRevenue/1000).toFixed(1)}K`, change:'+18% this month', positive:true,  icon:'chart',   color:'gold' },
-          { label:'Total Orders',   value:String(this.totalOrders),                       change:'+12% this month', positive:true,  icon:'bag',     color:'black' },
-          { label:'Customers',      value:String(this.totalCustomers),                    change:'+8% this month',  positive:true,  icon:'users',   color:'green' },
-          { label:'Products',       value:String(this.totalProducts),                     change:'Active products', positive:true,  icon:'package', color:'blue' }
-        ];
+        this.loading = false;
+        this.populateDashboard(data);
       },
       error: () => {
-        // Fallback mock data
-        this.kpis = [
-          { label:'Total Revenue',  value:'PKR 4.2M', change:'+18% this month', positive:true,  icon:'chart',   color:'gold' },
-          { label:'Total Orders',   value:'251',       change:'+12% this month', positive:true,  icon:'bag',     color:'black' },
-          { label:'Customers',      value:'1,840',     change:'+8% this month',  positive:true,  icon:'users',   color:'green' },
-          { label:'Avg Order Value',value:'PKR 16.7k', change:'-2% this month', positive:false, icon:'package', color:'blue' }
-        ];
-        this.chartData = [
-          { label:'Jan',val:28,pct:40 },{ label:'Feb',val:35,pct:50 },{ label:'Mar',val:42,pct:60 },
-          { label:'Apr',val:38,pct:54 },{ label:'May',val:55,pct:78 },{ label:'Jun',val:62,pct:88 },
-          { label:'Jul',val:48,pct:68 },{ label:'Aug',val:70,pct:100 }
-        ];
-        this.recentOrders = [
-          { id:1, orderNumber:'SZ45930', customerName:'Fatima Khan',   customerEmail:'fatima@email.com', total:22500, status:'processing', createdAt:new Date() },
-          { id:2, orderNumber:'SZ45929', customerName:'Sara Malik',    customerEmail:'sara@email.com',   total:8500,  status:'shipped',    createdAt:new Date() },
-          { id:3, orderNumber:'SZ45928', customerName:'Ayesha Rehman', customerEmail:'ayesha@email.com', total:28000, status:'delivered',  createdAt:new Date() }
-        ];
-        this.topProducts = [
-          { productId:3, productName:'Ivory Gold Bridal Luxury',    productImage:'assets/images/women/women-3.png', totalSold:56,  totalRevenue:1568000 },
-          { productId:1, productName:'Sage Embroidered Net Suit',   productImage:'assets/images/women/women-1.png', totalSold:124, totalRevenue:1550000 },
-          { productId:9, productName:'Midnight Black Kurta Set',    productImage:'assets/images/men/men-2.png',     totalSold:87,  totalRevenue:679000  },
-          { productId:5, productName:'Cream Pearl Embroidered Suit',productImage:'assets/images/women/women-5.png', totalSold:142, totalRevenue:2130000 }
-        ];
+        this.loading = false;
+        this.adminApi.invalidateDashboard();
+        this.adminApi.getDashboard().subscribe({
+          next: data => { this.populateDashboard(data); },
+          error: () => {
+            this.kpis = [
+              { label:'Total Revenue', value:'PKR --', change:'', positive:true, icon:'chart',   color:'gold'  },
+              { label:'Total Orders',  value:'--',     change:'', positive:true, icon:'bag',     color:'black' },
+              { label:'Customers',     value:'--',     change:'', positive:true, icon:'users',   color:'green' },
+              { label:'Products',      value:'--',     change:'', positive:true, icon:'package', color:'blue'  }
+            ];
+          }
+        });
       }
     });
+  }
+
+  private populateDashboard(data: any) {
+    this.totalRevenue   = data.totalRevenue;
+    this.totalOrders    = data.totalOrders;
+    this.totalCustomers = data.totalCustomers;
+    this.totalProducts  = data.totalProducts;
+    this.recentOrders   = data.recentOrders || [];
+    this.topProducts    = data.topProducts  || [];
+    this.chartData      = (data.revenueChart || []).map((c: any) => ({
+      label: c.label,
+      val:   Math.round(c.value / 1000),
+      pct:   data.revenueChart.length
+               ? Math.round((c.value / Math.max(...data.revenueChart.map((x: any) => x.value), 1)) * 100)
+               : 0
+    }));
+    this.kpis = [
+      { label:'Total Revenue',  value:`PKR ${(this.totalRevenue/1000).toFixed(1)}K`, change:'', positive:true,  icon:'chart',   color:'gold' },
+      { label:'Total Orders',   value:String(this.totalOrders),                       change:'', positive:true,  icon:'bag',     color:'black' },
+      { label:'Customers',      value:String(this.totalCustomers),                    change:'', positive:true,  icon:'users',   color:'green' },
+      { label:'Products',       value:String(this.totalProducts),                     change:'Active products', positive:true,  icon:'package', color:'blue' }
+    ];
   }
 }
