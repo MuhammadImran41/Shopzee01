@@ -88,23 +88,25 @@ import { API_BASE } from '../../core/services/api/api.config';
               }
             </div>
 
-            <!-- Size Selector -->
-            <div class="pd-option-group">
-              <div class="pd-option-header">
-                <span class="pd-option-label">Size: <strong>{{ selectedSize() }}</strong></span>
-                <a href="#" class="pd-size-guide">Size Guide</a>
+            <!-- Size Selector — only if product has sizes -->
+            @if (product()!.sizes && product()!.sizes.length > 0) {
+              <div class="pd-option-group">
+                <div class="pd-option-header">
+                  <span class="pd-option-label">Size: <strong>{{ selectedSize() }}</strong></span>
+                  <a routerLink="/size-guide" class="pd-size-guide">Size Guide</a>
+                </div>
+                <div class="size-options">
+                  @for (size of product()!.sizes; track size) {
+                    <button
+                      class="size-btn"
+                      [class.active]="selectedSize() === size"
+                      (click)="selectedSize.set(size)"
+                      [attr.aria-pressed]="selectedSize() === size"
+                    >{{ size }}</button>
+                  }
+                </div>
               </div>
-              <div class="size-options">
-                @for (size of product()!.sizes; track size) {
-                  <button
-                    class="size-btn"
-                    [class.active]="selectedSize() === size"
-                    (click)="selectedSize.set(size)"
-                    [attr.aria-pressed]="selectedSize() === size"
-                  >{{ size }}</button>
-                }
-              </div>
-            </div>
+            }
 
             <!-- Color Selector -->
             <div class="pd-option-group">
