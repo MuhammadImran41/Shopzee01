@@ -41,7 +41,9 @@ public class OrdersController(ShopzeeDbContext db, EmailService emailService) : 
             {
                 ProductId     = item.ProductId,
                 ProductName   = product.Name,
-                ProductImage  = product.Images.Split(',').FirstOrDefault() ?? "",
+                ProductImage  = product.Images.Split('|').FirstOrDefault()
+                               ?? product.Images.Split(',').FirstOrDefault()
+                               ?? "",
                 UnitPrice     = product.Price,
                 Quantity      = item.Quantity,
                 SelectedSize  = item.SelectedSize,
