@@ -40,7 +40,7 @@ import { SiteSettingsService } from '../../../core/services/site-settings.servic
           <div class="footer__col">
             <h4 class="footer__heading">Social Media</h4>
             <div class="social-links-list">
-              <a href="#" class="social-list-link" aria-label="Instagram">
+              <a [href]="siteSettings.social().instagram || '#'" [target]="siteSettings.social().instagram ? '_blank' : '_self'" rel="noopener noreferrer" class="social-list-link" aria-label="Instagram">
                 <span class="social-list-icon">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5">
                     <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
@@ -50,7 +50,7 @@ import { SiteSettingsService } from '../../../core/services/site-settings.servic
                 </span>
                 Instagram
               </a>
-              <a href="#" class="social-list-link" aria-label="Facebook">
+              <a [href]="siteSettings.social().facebook || '#'" [target]="siteSettings.social().facebook ? '_blank' : '_self'" rel="noopener noreferrer" class="social-list-link" aria-label="Facebook">
                 <span class="social-list-icon">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5">
                     <path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/>
@@ -58,7 +58,7 @@ import { SiteSettingsService } from '../../../core/services/site-settings.servic
                 </span>
                 Facebook
               </a>
-              <a href="#" class="social-list-link" aria-label="TikTok">
+              <a [href]="siteSettings.social().tiktok || '#'" [target]="siteSettings.social().tiktok ? '_blank' : '_self'" rel="noopener noreferrer" class="social-list-link" aria-label="TikTok">
                 <span class="social-list-icon">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
                     <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.34 6.34 0 00-.79-.05A6.34 6.34 0 003.15 15.3a6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.69a8.16 8.16 0 004.78 1.52V6.76a4.85 4.85 0 01-1.01-.07z"/>
@@ -66,7 +66,7 @@ import { SiteSettingsService } from '../../../core/services/site-settings.servic
                 </span>
                 TikTok
               </a>
-              <a href="#" class="social-list-link" aria-label="WhatsApp">
+              <a [href]="siteSettings.social().whatsapp || '#'" [target]="siteSettings.social().whatsapp ? '_blank' : '_self'" rel="noopener noreferrer" class="social-list-link" aria-label="WhatsApp">
                 <span class="social-list-icon">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5">
                     <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/>
