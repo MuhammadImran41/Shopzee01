@@ -158,10 +158,11 @@
           </button>
           <a [routerLink]="['/product', product.id]" class="card-image-wrap">
             <img
-              [src]="product.images[0] | safeUrl"
+              [src]="(product.images[0] || 'assets/images/placeholder.png') | safeUrl"
               [alt]="product.name"
               loading="lazy"
               decoding="async"
+              onerror="this.src='assets/images/placeholder.png'"
             />
             <div class="card-overlay">
               @if (product.isInStock !== false) {
