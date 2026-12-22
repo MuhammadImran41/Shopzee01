@@ -36,6 +36,7 @@ public class CreateProductDto
     public string Description { get; set; } = "";
     public decimal Price { get; set; }
     public decimal? OriginalPrice { get; set; }
+    public int? DiscountPercent { get; set; }
     public int CategoryId { get; set; }
     public string SubCategory { get; set; } = "";
     public string Sku { get; set; } = "";
