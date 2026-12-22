@@ -225,23 +225,7 @@ import { trigger, transition, style, animate } from '@angular/animations';
                 <textarea [(ngModel)]="formProduct.description" rows="5" placeholder="Product description..."></textarea>
               </div>
 
-              <!-- Colors -->
-              <div class="form-group">
-                <label>Colors</label>
-                <div class="colors-row">
-                  @for (color of formProduct.colorsArr; track $index) {
-                    <div class="color-chip">
-                      <span class="color-swatch" [style.background]="color"></span>
-                      <span class="color-hex">{{ color }}</span>
-                      <button class="color-remove" (click)="removeColor($index)" type="button" aria-label="Remove color">×</button>
-                    </div>
-                  }
-                  <div class="color-add-wrap">
-                    <input type="color" [(ngModel)]="newColor" class="color-picker-input" aria-label="Pick color"/>
-                    <button class="btn btn-outline btn-sm" type="button" (click)="addColor()">+ Add Color</button>
-                  </div>
-                </div>
-              </div>
+              <!-- Colors removed from here - now in right panel -->
             </div>
 
             <!-- RIGHT: Fields -->
@@ -279,6 +263,18 @@ import { trigger, transition, style, animate } from '@angular/animations';
                 <input [(ngModel)]="formProduct.price" type="number" placeholder="0"/>
               </div>
 
+              <!-- Original Price -->
+              <div class="form-group">
+                <label>Original Price (PKR)</label>
+                <input [(ngModel)]="formProduct.originalPrice" type="number" placeholder="0"/>
+              </div>
+
+              <!-- Discount % -->
+              <div class="form-group">
+                <label>Discount %</label>
+                <input [(ngModel)]="formProduct.discountPercent" type="number" placeholder="0" min="0" max="100"/>
+              </div>
+
               <!-- Stock -->
               <div class="form-group">
                 <label>Stock</label>
@@ -288,52 +284,76 @@ import { trigger, transition, style, animate } from '@angular/animations';
               <!-- Sub Category -->
               <div class="form-group">
                 <label>Sub Category</label>
-                <input [(ngModel)]="formProduct.subCategory" type="text" placeholder="e.g. Formal"/>
+                <input [(ngModel)]="formProduct.subCategory" type="text" placeholder="e.g. Formal, Casual"/>
               </div>
 
-              <!-- Sizes -->
+              <!-- Stitch Type -->
               <div class="form-group">
-                <label>Sizes (comma-separated)</label>
-                <input [(ngModel)]="formProduct.sizesStr" type="text" placeholder="XS,S,M,L,XL"/>
+                <label>Stitch Type</label>
+                <select [(ngModel)]="formProduct.stitchType" class="form-select" (ngModelChange)="onStitchChange($event)">
+                  <option value="">-- Select --</option>
+                  <option value="stitched">Stitched</option>
+                  <option value="unstitched">Unstitched</option>
+                  <option value="semi-stitched">Semi Stitched</option>
+                  <option value="readymade">Ready Made</option>
+                </select>
               </div>
 
-              <!-- Original Price -->
-              <div class="form-group">
-                <label>Original Price (PKR)</label>
-                <input [(ngModel)]="formProduct.originalPrice" type="number" placeholder="0"/>
-              </div>
+              <!-- Sizes — only for stitched/readymade -->
+              @if (formProduct.stitchType !== 'unstitched') {
+                <div class="form-group span-2">
+                  <label>Sizes</label>
+                  <div class="sizes-row">
+                    @for (s of availableSizes; track s) {
+                      <label class="size-chip" [class.selected]="isSizeSelected(s)">
+                        <input type="checkbox" [checked]="isSizeSelected(s)" (change)="toggleSize(s)" style="display:none"/>
+                        {{ s }}
+                      </label>
+                    }
+                  </div>
+                  <input [(ngModel)]="formProduct.sizesStr" type="text" placeholder="ya custom likhо: XS,S,M,L,XL" style="margin-top:0.5rem"/>
+                </div>
+              }
 
-              <!-- Discount -->
-              <div class="form-group">
-                <label>Discount %</label>
-                <input [(ngModel)]="formProduct.discountPercent" type="number" placeholder="0"/>
+              <!-- Color Text Input -->
+              <div class="form-group span-2">
+                <label>Colors</label>
+                <div class="color-text-wrap">
+                  <input type="color" [(ngModel)]="newColor" class="color-picker-input" aria-label="Pick color"/>
+                  <input type="text" [(ngModel)]="newColorText" placeholder="e.g. Red, Navy Blue, #FF0000" class="color-text-input"
+                    (keydown.enter)="addColorFromText()"/>
+                  <button class="btn btn-outline btn-sm" type="button" (click)="addColorFromText()">+ Add</button>
+                </div>
+                @if (formProduct.colorsArr?.length) {
+                  <div class="colors-row" style="margin-top:0.5rem">
+                    @for (color of formProduct.colorsArr; track $index) {
+                      <div class="color-chip">
+                        <span class="color-swatch" [style.background]="color"></span>
+                        <span class="color-hex">{{ color }}</span>
+                        <button class="color-remove" (click)="removeColor($index)" type="button">×</button>
+                      </div>
+                    }
+                  </div>
+                }
               </div>
 
               <!-- Checkboxes -->
-              <div class="form-group">
-                <label class="check-label">
-                  <input type="checkbox" [(ngModel)]="formProduct.isNew"/>
-                  Mark as New
-                </label>
-              </div>
-              <div class="form-group">
-                <label class="check-label">
-                  <input type="checkbox" [(ngModel)]="formProduct.isFeatured"/>
-                  Featured Product
-                </label>
-              </div>
-              <div class="form-group">
-                <label class="check-label">
-                  <input type="checkbox" [(ngModel)]="formProduct.isOnSale" (ngModelChange)="onSaleToggle($event)"/>
-                  On Sale
-                </label>
-              </div>
-              @if (formProduct.isOnSale) {
-                <div class="form-group">
-                  <label>Original Price (PKR) <span class="sku-auto-label">(before discount)</span></label>
-                  <input [(ngModel)]="formProduct.originalPrice" type="number" placeholder="e.g. 5000"/>
+              <div class="form-group span-2">
+                <div class="checks-row">
+                  <label class="check-label">
+                    <input type="checkbox" [(ngModel)]="formProduct.isNew"/>
+                    <span>Mark as New</span>
+                  </label>
+                  <label class="check-label">
+                    <input type="checkbox" [(ngModel)]="formProduct.isFeatured"/>
+                    <span>Featured Product</span>
+                  </label>
+                  <label class="check-label">
+                    <input type="checkbox" [(ngModel)]="formProduct.isOnSale"/>
+                    <span>On Sale</span>
+                  </label>
                 </div>
-              }
+              </div>
 
             </div>
           </div>
@@ -444,7 +464,15 @@ import { trigger, transition, style, animate } from '@angular/animations';
     .color-remove { background: none; border: none; cursor: pointer; color: var(--gray-400); font-size: 1rem; line-height: 1; padding: 0 0.1rem; &:hover { color: var(--black); } }
     .color-add-wrap { display: flex; align-items: center; gap: 0.4rem; }
     .color-picker-input { width: 32px; height: 32px; border: 1px solid var(--gray-300); padding: 2px; cursor: pointer; background: none; }
+    .color-text-wrap { display: flex; align-items: center; gap: 0.4rem; }
+    .color-text-input { flex: 1; padding: 0.5rem 0.75rem; border: 1px solid var(--gray-300); background: var(--cream); font-size: 0.875rem; outline: none; &:focus{border-color:var(--gold);} }
     .btn-sm { padding: 0.3rem 0.625rem; font-size: 0.75rem; }
+    .sizes-row { display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.25rem; }
+    .size-chip { padding:0.3rem 0.75rem; border:1px solid var(--gray-300); cursor:pointer; font-size:0.8rem; transition:all 0.2s; user-select:none; &.selected{background:var(--black);color:#fff;border-color:var(--black);} &:hover{border-color:var(--gold);} }
+    .checks-row { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; padding:0.5rem 0; }
+    .check-label { display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-size:0.875rem; font-weight:500; white-space:nowrap;
+      input[type=checkbox] { width:16px; height:16px; cursor:pointer; accent-color:var(--black); }
+    }
 
     /* Bulk action bar */
     .bulk-bar {
@@ -555,6 +583,29 @@ export class AdminProductsComponent implements OnInit {
   selectedIds      = signal<Set<number>>(new Set());
   searchTerm       = '';
   newColor         = '#C9A84C';
+  newColorText     = '';
+  availableSizes   = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'];
+
+  isSizeSelected(size: string): boolean {
+    const sizes = String(this.formProduct.sizesStr || '').split(',').map((s: string) => s.trim());
+    return sizes.includes(size);
+  }
+
+  toggleSize(size: string) {
+    const sizes = String(this.formProduct.sizesStr || '').split(',').map((s: string) => s.trim()).filter(Boolean);
+    const idx = sizes.indexOf(size);
+    if (idx >= 0) sizes.splice(idx, 1);
+    else sizes.push(size);
+    this.formProduct.sizesStr = sizes.join(',');
+  }
+
+  onStitchChange(val: string) {
+    if (val === 'unstitched') {
+      this.formProduct.sizesStr = '';
+    } else if (!this.formProduct.sizesStr) {
+      this.formProduct.sizesStr = 'S,M,L,XL';
+    }
+  }
 
   formProduct: any = this.blankForm();
 
@@ -562,7 +613,9 @@ export class AdminProductsComponent implements OnInit {
     return {
       name: '', categoryId: 1, price: 0, stock: 10, description: '',
       subCategory: '', sku: '', sizesStr: 'S,M,L,XL',
-      isNew: false, isFeatured: false, isOnSale: false, originalPrice: null,
+      isNew: false, isFeatured: false, isOnSale: false,
+      originalPrice: null, discountPercent: null,
+      stitchType: '',
       images: [] as string[],
       colorsArr: [] as string[]
     };
@@ -572,7 +625,7 @@ export class AdminProductsComponent implements OnInit {
 
   loadProducts() {
     this.loading.set(true);
-    this.productApi.getAll({ search: this.searchTerm || undefined, pageSize: 200 }).subscribe({
+    this.productApi.getAll({ search: this.searchTerm || undefined, pageSize: 50 }).subscribe({
       next: res => {
         this.products.set(res.items);
         this.totalCount.set(res.totalCount);
@@ -646,6 +699,7 @@ export class AdminProductsComponent implements OnInit {
   }
 
   getStockClass(stock: number): string {
+    if (stock > 10) return 'stock-badge stock-ok';
     if (stock > 0)  return 'stock-badge stock-low';
     return 'stock-badge stock-out';
   }
@@ -662,12 +716,14 @@ export class AdminProductsComponent implements OnInit {
     this.editMode.set(true);
     this.formProduct = {
       ...p,
-      categoryId: p.categoryId,
-      sizesStr:   p.sizes?.join(',') || 'S,M,L,XL',
-      images:     [...(p.images || [])],
-      colorsArr:  [...(p.colors || [])],
-      isOnSale:   !!(p.originalPrice && p.originalPrice > p.price),
-      originalPrice: p.originalPrice || null
+      categoryId:    p.categoryId,
+      sizesStr:      p.sizes?.join(',') || 'S,M,L,XL',
+      images:        [...(p.images || [])],
+      colorsArr:     [...(p.colors || [])],
+      isOnSale:      !!(p.originalPrice && p.originalPrice > p.price),
+      originalPrice: p.originalPrice || null,
+      stitchType:    (p as any).stitchType || (p.tags?.find((t: string) => ['stitched','unstitched','semi-stitched','readymade'].includes(t)) ?? ''),
+      discountPercent: (p as any).discountPercent || null,
     };
     this.modalOpen.set(true);
   }
@@ -710,6 +766,16 @@ export class AdminProductsComponent implements OnInit {
     if (!this.formProduct.colorsArr.includes(c)) {
       this.formProduct.colorsArr = [...this.formProduct.colorsArr, c];
     }
+  }
+
+  addColorFromText() {
+    const raw = (this.newColorText || this.newColor || '').trim();
+    if (!raw) return;
+    const c = raw.toUpperCase();
+    if (!this.formProduct.colorsArr.includes(c)) {
+      this.formProduct.colorsArr = [...this.formProduct.colorsArr, c];
+    }
+    this.newColorText = '';
   }
 
   removeColor(idx: number) {
@@ -781,11 +847,13 @@ export class AdminProductsComponent implements OnInit {
       sizes,
       colors:  this.formProduct.colorsArr || [],
       images:  this.formProduct.images    || [],
-      tags:    this.formProduct.tags      || [],
-      isNew:       !!this.formProduct.isNew,
-      isFeatured:  !!this.formProduct.isFeatured,
-      originalPrice: this.formProduct.isOnSale && this.formProduct.originalPrice
-                     ? +this.formProduct.originalPrice : null,
+      tags:    this.formProduct.stitchType
+               ? [this.formProduct.stitchType, ...(this.formProduct.tags || []).filter((t: string) => !['stitched','unstitched','semi-stitched','readymade'].includes(t))]
+               : (this.formProduct.tags || []),
+      isNew:          !!this.formProduct.isNew,
+      isFeatured:     !!this.formProduct.isFeatured,
+      originalPrice:  this.formProduct.originalPrice  ? +this.formProduct.originalPrice  : null,
+      discountPercent: this.formProduct.discountPercent ? +this.formProduct.discountPercent : null,
       isActive:    true,
       isInStock:   true
     };
