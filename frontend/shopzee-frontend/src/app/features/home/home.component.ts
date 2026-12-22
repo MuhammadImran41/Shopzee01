@@ -1,6 +1,6 @@
 import {
   Component, inject, AfterViewInit, OnInit, ElementRef,
-  PLATFORM_ID, OnDestroy, signal
+  PLATFORM_ID, OnDestroy, signal, computed
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
@@ -39,7 +39,26 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   womenProducts         = this._womenProducts.asReadonly();
   menProducts           = this._menProducts.asReadonly();
-  allProductsForMarquee = this._allProducts.asReadonly();
+
+  // New Arrivals marquee: isNew products — balanced men+women
+  allProductsForMarquee = computed(() => {
+    const all = this._allProducts();
+    const newOnes = all.filter(p => p.isNew && p.images?.length > 0);
+    const women = newOnes.filter(p => p.category?.toLowerCase() === 'women');
+    const men   = newOnes.filter(p => p.category?.toLowerCase() === 'men');
+
+    if (men.length === 0) return women;
+    if (women.length === 0) return men;
+
+    // Interleave: 1 women, 1 men
+    const result: Product[] = [];
+    const max = Math.max(women.length, men.length);
+    for (let i = 0; i < max; i++) {
+      if (i < women.length) result.push(women[i]);
+      if (i < men.length)   result.push(men[i]);
+    }
+    return result;
+  });
 
   loading = signal(false);
 
@@ -70,6 +89,8 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       if (men.length)   this._menProducts.set(men);
       if (all.length)   this._allProducts.set(all);
       this.loading.set(false);
+      // Reinit reveal after products render
+      setTimeout(() => this.reinitReveal(), 200);
     };
 
     if (this.cache.loaded()) {
@@ -92,6 +113,10 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private initScrollReveal() {
+    // Disconnect old observers
+    this.observers.forEach(o => o.disconnect());
+    this.observers = [];
+
     const obs = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
@@ -99,15 +124,27 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
           obs.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+    }, { threshold: 0.02, rootMargin: '0px 0px 0px 0px' });
 
     this.el.nativeElement
       .querySelectorAll('.reveal, .reveal-left, .reveal-right')
-      .forEach((el: Element) => obs.observe(el));
+      .forEach((el: Element) => {
+        // If already in viewport, reveal immediately
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight && rect.bottom > 0) {
+          el.classList.add('revealed');
+        } else {
+          obs.observe(el);
+        }
+      });
 
     this.observers.push(obs);
   }
 
+  reinitReveal() {
+    if (!isPlatformBrowser(this.platformId)) return;
+    setTimeout(() => this.initScrollReveal(), 100);
+  }
   addToCart(product: Product) {
     this.cartService.addItem(product, product.sizes[1] || product.sizes[0], product.colors[0]);
     this.toastService.cart(`${product.name} added to cart`);
