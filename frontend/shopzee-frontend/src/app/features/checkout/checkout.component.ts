@@ -390,7 +390,7 @@ export class CheckoutComponent {
       }))
     };
 
-    // Use API if logged in, otherwise fallback to local
+    // Use API if logged in, otherwise redirect to login
     if (this.authApi.isLoggedIn()) {
       this.orderApi.placeOrder(payload).subscribe({
         next: order => {
@@ -400,22 +400,15 @@ export class CheckoutComponent {
           this.toast.success('Order placed successfully!');
           this.isSubmitting.set(false);
         },
-        error: () => {
-          // Fallback: local order
-          this.localPlaceOrder();
+        error: (err) => {
+          this.isSubmitting.set(false);
+          this.toast.error(err?.error?.message || 'Failed to place order. Please try again.');
         }
       });
     } else {
-      this.localPlaceOrder();
+      this.isSubmitting.set(false);
+      this.toast.info('Please sign in to place your order.');
+      this.router.navigate(['/'], { queryParams: { signIn: '1', returnUrl: '/checkout' } });
     }
-  }
-
-  private localPlaceOrder() {
-    const id = 'SZ' + Math.floor(Math.random() * 90000 + 10000).toString();
-    this.orderId.set(id);
-    this.cartService.clearCart();
-    this.orderPlaced.set(true);
-    this.toast.success('Order placed successfully!');
-    this.isSubmitting.set(false);
   }
 }
