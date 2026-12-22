@@ -16,40 +16,27 @@ public class AdminController(ShopzeeDbContext db) : ControllerBase
     [HttpGet("dashboard")]
     public async Task<IActionResult> Dashboard()
     {
-        var totalRevenue  = await db.Orders
-            .Where(o => o.Status != "cancelled")
-            .SumAsync(o => (decimal?)o.Total) ?? 0;
+        var now    = DateTime.UtcNow;
+        var chart8 = now.AddMonths(-7);
+        var chartStart = new DateTime(chart8.Year, chart8.Month, 1, 0, 0, 0, DateTimeKind.Utc);
 
-        var totalOrders   = await db.Orders.CountAsync();
-        var totalCustomers= await db.Users.CountAsync(u => u.Role == "customer");
-        var totalProducts = await db.Products.CountAsync(p => p.IsActive);
-        var pendingOrders = await db.Orders.CountAsync(o => o.Status == "pending" || o.Status == "processing");
-        var lowStock      = await db.Products.CountAsync(p => p.IsActive && p.Stock <= 5);
-        var avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+        // Run all queries in parallel
+        var t1  = db.Orders.Where(o => o.Status != "cancelled").SumAsync(o => (decimal?)o.Total);
+        var t2  = db.Orders.CountAsync();
+        var t3  = db.Users.CountAsync(u => u.Role == "customer");
+        var t4  = db.Products.CountAsync(p => p.IsActive);
+        var t5  = db.Orders.CountAsync(o => o.Status == "pending" || o.Status == "processing");
+        var t6  = db.Products.CountAsync(p => p.IsActive && p.Stock <= 5);
 
-        // Revenue chart — last 8 months
-        var now        = DateTime.UtcNow;
-        var chartData  = new List<RevenueChartDto>();
-        for (int i = 7; i >= 0; i--)
-        {
-            var month  = now.AddMonths(-i);
-            var mStart = new DateTime(month.Year, month.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-            var mEnd   = mStart.AddMonths(1);
-            var rev    = await db.Orders
-                .Where(o => o.CreatedAt >= mStart && o.CreatedAt < mEnd && o.Status != "cancelled")
-                .SumAsync(o => (decimal?)o.Total) ?? 0;
-            var cnt    = await db.Orders
-                .CountAsync(o => o.CreatedAt >= mStart && o.CreatedAt < mEnd);
-            chartData.Add(new RevenueChartDto
-            {
-                Label      = month.ToString("MMM"),
-                Value      = rev,
-                OrderCount = cnt
-            });
-        }
+        // Revenue chart — single query grouped by month
+        var t7  = db.Orders
+            .Where(o => o.CreatedAt >= chartStart && o.Status != "cancelled")
+            .GroupBy(o => new { o.CreatedAt.Year, o.CreatedAt.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Revenue = g.Sum(x => x.Total), Count = g.Count() })
+            .ToListAsync();
 
-        // Recent orders
-        var recentOrders = await db.Orders
+        // Recent orders — single query
+        var t8  = db.Orders
             .Include(o => o.User)
             .OrderByDescending(o => o.CreatedAt)
             .Take(5)
@@ -64,9 +51,8 @@ public class AdminController(ShopzeeDbContext db) : ControllerBase
                 CreatedAt     = o.CreatedAt
             }).ToListAsync();
 
-        // Top products by units sold
-        var topProducts = await db.OrderItems
-            .Include(oi => oi.Product)
+        // Top products — single query
+        var t9  = db.OrderItems
             .GroupBy(oi => new { oi.ProductId, oi.ProductName, oi.ProductImage })
             .Select(g => new TopProductDto
             {
@@ -80,18 +66,39 @@ public class AdminController(ShopzeeDbContext db) : ControllerBase
             .Take(5)
             .ToListAsync();
 
+        await Task.WhenAll(t1, t2, t3, t4, t5, t6, t7, t8, t9);
+
+        var totalRevenue   = t1.Result ?? 0;
+        var totalOrders    = t2.Result;
+        var avgOrderValue  = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+
+        // Build chart from grouped result
+        var monthlyMap = t7.Result.ToDictionary(x => (x.Year, x.Month), x => (x.Revenue, x.Count));
+        var chartData  = new List<RevenueChartDto>();
+        for (int i = 7; i >= 0; i--)
+        {
+            var month = now.AddMonths(-i);
+            monthlyMap.TryGetValue((month.Year, month.Month), out var data);
+            chartData.Add(new RevenueChartDto
+            {
+                Label      = month.ToString("MMM"),
+                Value      = data.Revenue,
+                OrderCount = data.Count
+            });
+        }
+
         return Ok(new DashboardStatsDto
         {
-            TotalRevenue   = totalRevenue,
-            TotalOrders    = totalOrders,
-            TotalCustomers = totalCustomers,
-            TotalProducts  = totalProducts,
-            AvgOrderValue  = avgOrderValue,
-            PendingOrders  = pendingOrders,
-            LowStockProducts = lowStock,
-            RevenueChart   = chartData,
-            RecentOrders   = recentOrders,
-            TopProducts    = topProducts
+            TotalRevenue     = totalRevenue,
+            TotalOrders      = totalOrders,
+            TotalCustomers   = t3.Result,
+            TotalProducts    = t4.Result,
+            AvgOrderValue    = avgOrderValue,
+            PendingOrders    = t5.Result,
+            LowStockProducts = t6.Result,
+            RevenueChart     = chartData,
+            RecentOrders     = t8.Result,
+            TopProducts      = t9.Result
         });
     }
 
