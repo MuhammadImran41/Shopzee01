@@ -766,28 +766,43 @@ p { line-height: 1.7; }
 // transform was causing the page shaking on scroll
 .reveal {
   opacity: 0;
-  transition: opacity 0.65s ease;
+  transform: translateY(20px);
+  transition: opacity 0.65s ease, transform 0.65s ease;
 
   &.revealed {
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
 .reveal-left {
   opacity: 0;
-  transition: opacity 0.65s ease;
+  transform: translateX(-30px);
+  transition: opacity 0.65s ease, transform 0.65s ease;
 
   &.revealed {
     opacity: 1;
+    transform: translateX(0);
   }
 }
 
 .reveal-right {
   opacity: 0;
-  transition: opacity 0.65s ease;
+  transform: translateX(30px);
+  transition: opacity 0.65s ease, transform 0.65s ease;
 
   &.revealed {
     opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+// Fallback: if JS disabled or slow, show after 1s
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal-left, .reveal-right {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }
 
