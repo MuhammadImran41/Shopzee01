@@ -159,9 +159,11 @@ public class ProductsController(ShopzeeDbContext db, StorageService storage) : C
             Description    = dto.Description,
             Price          = dto.Price,
             OriginalPrice  = dto.OriginalPrice,
-            DiscountPercent= dto.OriginalPrice.HasValue
-                                 ? (int?)Math.Round((1 - dto.Price / dto.OriginalPrice.Value) * 100)
-                                 : null,
+            DiscountPercent= dto.DiscountPercent.HasValue
+                                 ? dto.DiscountPercent.Value
+                                 : dto.OriginalPrice.HasValue && dto.OriginalPrice.Value > 0
+                                     ? (int?)Math.Round((1 - dto.Price / dto.OriginalPrice.Value) * 100)
+                                     : null,
             CategoryId     = dto.CategoryId,
             SubCategory    = dto.SubCategory,
             Sku            = dto.Sku,
